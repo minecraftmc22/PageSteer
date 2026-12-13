@@ -1,0 +1,9 @@
+# PageSteer 本地运行时数据（设备记录 / 设置 / 自定义驱动），首次运行自动生成
+data/state.json
+data/state.backup-*.json
+data/*.tmp.*
+
+# 系统与编辑器杂项
+.DS_Store
+Thumbs.db
+*.log
