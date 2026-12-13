@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1016"/>
+      <stop offset="1" stop-color="#16212e"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8fe3ff"/>
+      <stop offset="1" stop-color="#3aa8e0"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9be8ff"/>
+      <stop offset="1" stop-color="#4fb9e8"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="16" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="2" y="2" width="508" height="508" rx="110" fill="none" stroke="#ffffff" stroke-opacity=".07" stroke-width="4"/>
+
+  <!-- 背景光晕 -->
+  <circle cx="256" cy="236" r="150" fill="#3aa8e0" opacity=".16" filter="url(#soft)"/>
+
+  <!-- 六边形 -->
+  <g filter="url(#glow)">
+    <path d="M256 90 402 174v164L256 422 110 338V174L256 90Z"
+          fill="none" stroke="url(#ring)" stroke-width="20" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 辐条 -->
+  <g stroke="#60cdff" stroke-width="13" stroke-linecap="round" opacity=".5">
+    <path d="M256 90v106M256 316v106M110 174l108 62M402 174l-108 62"/>
+  </g>
+
+  <!-- 中心 -->
+  <circle cx="256" cy="256" r="50" fill="url(#core)"/>
+  <circle cx="256" cy="256" r="50" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="4"/>
+</svg>

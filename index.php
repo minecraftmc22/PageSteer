@@ -31,6 +31,7 @@ $initialStateJson = json_encode(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= $appName ?> · <?= $appSub ?></title>
+<link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg">
 <link rel="stylesheet" href="styles/fluent.css">
 <link rel="stylesheet" href="styles/app.css">
 </head>
