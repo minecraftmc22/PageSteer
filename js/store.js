@@ -54,12 +54,31 @@
   let lastError = null;
   const statusListeners = new Set();
 
+  /* 静态托管兜底：探测不到 PHP 服务端时（GitHub Pages 等纯静态部署），
+     状态改存 localStorage，其余服务端动作给安全的本地桩，界面不报错 */
+  const LS_KEY = 'pagesteer.state.v1';
+  let serverMode = null;                    // null=探测中 · true=服务端 · false=纯静态
+  const detectServer = request('state', null, 'GET')
+    .then(() => { serverMode = true; })
+    .catch(() => {
+      serverMode = false;
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (raw) state = normalize(JSON.parse(raw));
+      } catch (_) { /* 损坏的缓存按默认值继续 */ }
+    });
+  function saveLocal() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+    catch (e) { console.warn('[Store] localStorage 写入失败', e); }
+  }
+
   function notifyStatus(ok, message) {
     const payload = { ok, message: message || '', at: Date.now() };
     statusListeners.forEach(fn => { try { fn(payload); } catch (_) {} });
   }
 
   async function request(action, payload, method) {
+    if (serverMode === false) return staticStub(action, payload);
     const url = `${API}?action=${encodeURIComponent(action)}`;
     const usePost = method ? method === 'POST' : !!payload;
     const res = await fetch(url, {
@@ -75,6 +94,17 @@
     return json.data;
   }
 
+  /** 纯静态模式下替代服务端的返回值：都返回调用方能够安全消化的形状 */
+  function staticStub(action, payload) {
+    if (action === 'state') return state;                                  // refresh() 用
+    if (action === 'request') {                                            // addRequest：服务端会补 id，桩里同样补
+      const req = (payload && payload.request) || null;
+      return req && !req.id ? Object.assign({ id: 'tmp-' + Date.now() }, req) : req;
+    }
+    if (action === 'reset') return {};                                     // normalize({}) = 出厂默认
+    return null;
+  }
+
   function scheduleSave() {
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 350);
@@ -85,6 +115,13 @@
     if (saving) { pendingSave = true; return; }
     saving = true;
     try {
+      await detectServer;                      // 首次保存前等探测落定（毫秒级）
+      if (serverMode === false) {              // 纯静态：落 localStorage
+        saveLocal();
+        lastError = null;
+        notifyStatus(true, '已保存（本地）');
+        return;
+      }
       await request('state', state, 'POST');
       lastError = null;
       notifyStatus(true, '已保存');
@@ -127,7 +164,7 @@
       if (idx >= 0) state.customDrivers[idx] = driver;
       else state.customDrivers.push(driver);
       return request('driver', { id: driver.id, code: driver.code, meta: driver.meta || {} })
-        .then(() => notifyStatus(true, '驱动已保存到服务端'))
+        .then(() => notifyStatus(true, serverMode === false ? '驱动已保存（本地）' : '驱动已保存到服务端'))
         .catch(e => {
           lastError = e.message;
           notifyStatus(false, e.message);
@@ -222,6 +259,7 @@
   global.addEventListener('beforeunload', () => {
     if (!saveTimer) return;
     clearTimeout(saveTimer);
+    if (serverMode === false) { saveLocal(); return; }   // 纯静态：临走前落 localStorage
     try {
       const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
       if (navigator.sendBeacon) navigator.sendBeacon(`${API}?action=state`, blob);
