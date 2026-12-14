@@ -47,6 +47,10 @@ PageSteer 把 **WebHID / Web Bluetooth / Web Serial / WebUSB** 包装成统一�
 
 ## 快速开始
 
+**在线体验**：<https://minecraftmc22.github.io/PageSteer/>——纯静态版（GitHub Pages），数据存浏览器 localStorage，开箱即用。
+
+本地运行（带 PHP 服务端持久化）：
+
 环境：
 
 - **PHP 8.0+**（只用来存数据，不需要数据库）
