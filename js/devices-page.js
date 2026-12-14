@@ -124,6 +124,14 @@
       if (s.battery != null) bits.push(`电量 ${s.battery}%`);
       return bits.join(' · ');
     }
+    if (driverId === 'aula-sc580pro') {
+      const bits = [];
+      if (s.battery != null) bits.push(`电量 ${s.battery}%`);
+      if (s.online === false) bits.push('已休眠，动一下鼠标唤醒');
+      if (s.rate) bits.push(s.rate);
+      if (s.dpiStages) bits.push(`DPI ${s.dpiStages}`);
+      return bits.join(' · ');
+    }
     return '';
   }
 
@@ -389,9 +397,12 @@
     if (bound.length) { reconnect(bound[0]); return; }
 
     const transport = meta.transport || 'hid';
-    const filters = modelsOf(meta)
-      .filter(m => m.vendorId != null && m.productId != null)
-      .map(m => ({ vendorId: m.vendorId, productId: m.productId }));
+    // 驱动可以用 connectFilters 精确指定选择器过滤器（复合接收器常用 usagePage 锁定厂商集合）
+    const filters = Array.isArray(meta.connectFilters) && meta.connectFilters.length
+      ? meta.connectFilters
+      : modelsOf(meta)
+        .filter(m => m.vendorId != null && m.productId != null)
+        .map(m => ({ vendorId: m.vendorId, productId: m.productId }));
     ctx.openConnectDialog(transport, transport === 'hid' && filters.length ? {
       transport,
       filters,

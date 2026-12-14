@@ -772,6 +772,7 @@ window.__PAGESTEER__ = {
 <script src="js/drivers/steelseries-rival650.js"></script>
 <script src="js/drivers/steelseries-arctis7.js"></script>
 <script src="js/drivers/razer-basilisk-v3-pro.js"></script>
+<script src="js/drivers/aula-sc580pro.js"></script>
 <script src="js/drivers/yd-y95.js"></script>
 <script src="js/device-art.js"></script>
 <script src="js/template-engine.js"></script>

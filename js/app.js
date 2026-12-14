@@ -122,13 +122,16 @@
         const toHex = (v) => Number(v).toString(16).padStart(4, '0');
         const vendor = filters.length && filters[0].vendorId != null ? toHex(filters[0].vendorId) : '';
         const products = [...new Set(filters.map(f => f.productId))].map(toHex).join(', ');
+        const usagePage = extra && extra.usagePage != null ? toHex(extra.usagePage)
+          : (filters.length && filters[0].usagePage != null ? toHex(filters[0].usagePage) : '');
         const hint = extra && extra.hint
           ? `<div class="infobar infobar-info" style="margin-top:12px">${icon('info', 16)}<span>${escapeHtml(extra.hint)}</span></div>`
           : '';
         return `<div class="form-row" style="margin-top:12px">
           <div class="field"><label class="field-label">Vendor ID（可选，十六进制）</label><input class="input mono" id="fVendor" placeholder="例：046d" value="${vendor}"></div>
           <div class="field"><label class="field-label">Product ID（可选，十六进制，多个用逗号分隔）</label><input class="input mono" id="fProduct" placeholder="例：c52b" value="${products}"></div>
-        </div>${hint}`;
+        </div>
+        <div class="field" style="margin-top:10px"><label class="field-label">Usage Page（可选，十六进制，复合设备用它锁定厂商集合）</label><input class="input mono" id="fUsage" placeholder="例：ff00" value="${usagePage}"></div>${hint}`;
       }
       case 'ble':
         return `<div class="field" style="margin-top:12px"><label class="field-label">Service UUID（可选，逗号分隔）</label>
@@ -175,17 +178,28 @@
       const transport = $('#dlgTransport')?.value || initial;
       const options = {};
       const hex = (s) => s ? Number.parseInt(String(s).trim(), 16) || undefined : undefined;
-      if (transport === 'hid' || transport === 'usb') {
+      if (transport === 'hid') {
+        // WebHID 的筛选支持 usagePage：复合接收器靠它锁定厂商集合，避免选到键鼠接口
         const vendorId = hex($('#fVendor')?.value);
         const productIds = String($('#fProduct')?.value || '')
           .split(/[,，\s]+/).map(s => hex(s)).filter(v => v !== undefined);
-        // 一个型号有多个 PID（有线 / 接收器）时按整张清单筛，WebUSB 的过滤器只认单个
-        if (transport === 'hid' && vendorId !== undefined && productIds.length > 1) {
-          options.filters = productIds.map(productId => ({ vendorId, productId }));
-        } else {
-          options.vendorId = vendorId;
-          options.productId = productIds[0];
+        const usagePage = hex($('#fUsage')?.value);
+        if (vendorId !== undefined || usagePage !== undefined) {
+          const products = productIds.length ? productIds : [undefined];
+          options.filters = products.map((productId) => {
+            const f = {};
+            if (vendorId !== undefined) f.vendorId = vendorId;
+            if (productId !== undefined) f.productId = productId;
+            if (usagePage !== undefined) f.usagePage = usagePage;
+            return f;
+          });
         }
+      } else if (transport === 'usb') {
+        const vendorId = hex($('#fVendor')?.value);
+        const productIds = String($('#fProduct')?.value || '')
+          .split(/[,，\s]+/).map(s => hex(s)).filter(v => v !== undefined);
+        options.vendorId = vendorId;
+        options.productId = productIds[0];
       }
       if (transport === 'ble') {
         options.services = String($('#fServices')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -1357,7 +1371,7 @@
   /* ---------------- 渲染：控制台 ---------------- */
 
   /** 把驱动上报的状态压成「标签 · 值」条目；不认识的字段留在原始 JSON 里 */
-  const STATE_LABELS = { color: '颜色', effect: '灯效', speed: '速度', brightness: '亮度', rainbow: '多彩', strength: '强度', pulses: '脉冲次数', mode: '模式', online: '在线', battery: '电量', dpi: 'DPI' };
+  const STATE_LABELS = { color: '颜色', effect: '灯效', speed: '速度', brightness: '亮度', rainbow: '多彩', strength: '强度', pulses: '脉冲次数', mode: '模式', online: '在线', battery: '电量', dpi: 'DPI', rate: '回报率', dpiStages: 'DPI 档位', sleepMin: '休眠', wakeOnMove: '移动唤醒', model: '型号', sensor: '传感器', fw: '固件' };
 
   function stateItems(state) {
     if (!state || typeof state !== 'object') return [];
@@ -1372,7 +1386,8 @@
       if (light.brightness != null) add('亮度', `${light.brightness} / 4`);
       if (light.rainbow != null) add('多彩', light.rainbow ? '开' : '关');
     }
-    if (state.online === false) add('键盘', '已休眠，按任意键唤醒');
+    if (state.online === false) add('状态', state.wakeNote || '已休眠，按任意键唤醒');
+    if (state.charging === true) add('充电', '充电中');
     if (state.media && state.media.name) add('最近按键', state.media.name);
     if (state.vendor && state.vendor.hex) add('厂商事件', state.vendor.hex);
     if (state.battery != null) add('电量', `${state.battery}%`);
