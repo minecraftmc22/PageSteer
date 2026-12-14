@@ -2195,12 +2195,21 @@
       serverEl.textContent = boot.storeError ? '服务端存储异常' : '服务端 已连接';
       serverEl.style.color = boot.storeError ? 'var(--c-danger)' : 'var(--c-success)';
     }
-    Store.onStatus(({ ok, message }) => {
+    Store.onStatus(({ ok, message, mode }) => {
       if (!serverEl) return;
-      serverEl.textContent = ok ? '服务端 已保存' : '服务端 保存失败';
+      const local = mode === false;
+      serverEl.textContent = ok
+        ? `${local ? '本地' : '服务端'} ${message || '已存储'}`
+        : (local ? '本地 保存失败' : '服务端 保存失败');
       serverEl.style.color = ok ? 'var(--c-success)' : 'var(--c-danger)';
       serverEl.title = message || '';
     });
+    // 探测异步落定；若状态事件早于监听注册，这里再校正一次来源标签
+    setTimeout(() => {
+      if (serverEl && Store.mode && Store.mode() === false && serverEl.textContent === '服务端 已连接') {
+        serverEl.textContent = '本地 已就绪';
+      }
+    }, 400);
     if (boot.storeError) {
       setTimeout(() => toast('服务端存储异常：' + boot.storeError + '。数据将无法持久化。', 'error', 8000), 900);
     }

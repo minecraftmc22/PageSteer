@@ -59,13 +59,14 @@
   const LS_KEY = 'pagesteer.state.v1';
   let serverMode = null;                    // null=探测中 · true=服务端 · false=纯静态
   const detectServer = request('state', null, 'GET')
-    .then(() => { serverMode = true; })
+    .then(() => { serverMode = true; notifyStatus(true, '已就绪'); })
     .catch(() => {
       serverMode = false;
       try {
         const raw = localStorage.getItem(LS_KEY);
         if (raw) state = normalize(JSON.parse(raw));
       } catch (_) { /* 损坏的缓存按默认值继续 */ }
+      notifyStatus(true, '已就绪');
     });
   function saveLocal() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
@@ -73,7 +74,7 @@
   }
 
   function notifyStatus(ok, message) {
-    const payload = { ok, message: message || '', at: Date.now() };
+    const payload = { ok, message: message || '', mode: serverMode, at: Date.now() };
     statusListeners.forEach(fn => { try { fn(payload); } catch (_) {} });
   }
 
@@ -119,7 +120,7 @@
       if (serverMode === false) {              // 纯静态：落 localStorage
         saveLocal();
         lastError = null;
-        notifyStatus(true, '已保存（本地）');
+        notifyStatus(true, '已保存');
         return;
       }
       await request('state', state, 'POST');
@@ -136,6 +137,9 @@
   }
 
   global.Store = {
+    /* 存储模式：null=探测中 true=PHP 服务端 false=纯静态（localStorage） */
+    mode() { return serverMode; },
+
     /* 读取 */
     get(key) { return state[key]; },
     all() { return state; },
